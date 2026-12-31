@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Services\EthicsEncryptionService;
+use App\Support\PgBytea;
 use App\Support\TenantRlsContext;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -72,7 +74,7 @@ class DatabaseSeeder extends Seeder
                 'role' => 'tenant_admin',
                 'user_id' => $adminId,
                 'ethics_clearance' => false,
-            ], function () use ($tenant, $tenantId, $adminId, $password): void {
+            ], function () use ($tenant, $tenantId, $password): void {
                 $branch = DB::selectOne('SELECT id FROM app.branches WHERE code = ?', [$tenant['branch']['code']]);
                 $branchId = $branch->id ?? (string) Str::uuid();
 
@@ -138,6 +140,9 @@ class DatabaseSeeder extends Seeder
                 );
             });
 
+            $crypto = app(EthicsEncryptionService::class);
+            $crypto->provisionTenantKeys($tenantId);
+
             $officer = TenantRlsContext::lookupLogin($tenant['slug'], collect($tenant['users'])->firstWhere('role', 'ethics_officer')['email']);
             if ($officer !== null) {
                 TenantRlsContext::run([
@@ -145,23 +150,37 @@ class DatabaseSeeder extends Seeder
                     'role' => 'ethics_officer',
                     'user_id' => (string) $officer->id,
                     'ethics_clearance' => true,
-                ], function () use ($tenant, $tenantId): void {
+                ], function () use ($tenant, $tenantId, $crypto): void {
                     $ethics = DB::selectOne('SELECT id FROM app.ethics_cases LIMIT 1');
                     if ($ethics !== null) {
                         return;
                     }
 
+                    $caseId = (string) Str::uuid();
+                    $title = $crypto->encryptField(
+                        'Signalement démo '.$tenant['display_name'],
+                        $tenantId,
+                        $caseId,
+                        'ethics_cases.title'
+                    );
+                    $narrative = $crypto->encryptField(
+                        'Jeu de démonstration Éthique pour le tenant '.$tenant['slug'].'.',
+                        $tenantId,
+                        $caseId,
+                        'ethics_cases.narrative'
+                    );
+
                     $reference = DB::selectOne("SELECT app.next_reference('ET') AS ref")->ref;
                     DB::insert(
-                        'INSERT INTO app.ethics_cases (id, tenant_id, reference, submission_mode, title_enc, narrative_enc, key_version) VALUES (?, ?, ?, ?, decode(?, \'hex\'), decode(?, \'hex\'), ?)',
+                        'INSERT INTO app.ethics_cases (id, tenant_id, reference, submission_mode, title_enc, narrative_enc, key_version) VALUES (?, ?, ?, ?, ?, ?, ?)',
                         [
-                            (string) Str::uuid(),
+                            $caseId,
                             $tenantId,
                             $reference,
                             'anonymous',
-                            '01deadbeef',
-                            '01cafebabe',
-                            1,
+                            PgBytea::encode($title['blob']),
+                            PgBytea::encode($narrative['blob']),
+                            $title['key_version'],
                         ]
                     );
                 });

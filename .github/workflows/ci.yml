@@ -37,6 +37,8 @@ jobs:
       APP_USER_PASSWORD: user_dev
       APP_WORKER_PASSWORD: worker_dev
       APP_PLATFORM_PASSWORD: platform_dev
+      DB_WORKER_USERNAME: app_worker
+      DB_WORKER_PASSWORD: worker_dev
       QUEUE_CONNECTION: database
       CACHE_STORE: database
       SESSION_DRIVER: database
@@ -87,6 +89,7 @@ jobs:
         run: |
           cp .env.example .env
           php artisan key:generate
+          php -r "echo 'ETHICS_MASTER_KEY='.base64_encode(random_bytes(32)).PHP_EOL;" >> .env
 
       - name: Migrations Laravel
         run: php artisan migrate --force
