@@ -1,0 +1,28 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+@source '../**/*.jsx';
+
+@theme {
+    --font-sans: var(--font-sans);
+    --color-brand: var(--brand-primary);
+    --color-brand-hover: var(--brand-primary-hover);
+    --color-brand-on: var(--brand-on-primary);
+    --color-brand-secondary: var(--brand-secondary);
+    --color-ethics: var(--ethics-banner-bg);
+    --color-ethics-soft: var(--ethics-soft);
+    --color-page: var(--surface-page);
+    --color-card: var(--surface-card);
+    --color-ink: var(--text-primary);
+    --color-muted: var(--text-secondary);
+    --color-line: var(--border-default);
+    --min-height-touch: var(--touch-min);
+    --min-height-easy: var(--touch-easy);
+    --radius-badge: var(--radius-badge);
+    --radius-control: var(--radius-control);
+    --radius-card: var(--radius-card);
+}

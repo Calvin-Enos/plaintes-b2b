@@ -1,0 +1,96 @@
+name: ci
+
+"on":
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: plaintes
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d plaintes"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: plaintes
+      DB_USERNAME: app_user
+      DB_PASSWORD: user_dev
+      DB_OWNER_USERNAME: app_owner
+      DB_OWNER_PASSWORD: owner_dev
+      APP_OWNER_PASSWORD: owner_dev
+      APP_USER_PASSWORD: user_dev
+      APP_WORKER_PASSWORD: worker_dev
+      APP_PLATFORM_PASSWORD: platform_dev
+      QUEUE_CONNECTION: database
+      CACHE_STORE: database
+      SESSION_DRIVER: database
+      MAIL_MAILER: array
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_pgsql, pgsql, gd, openssl, mbstring
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Client PostgreSQL
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+
+      - name: Appliquer le schéma RLS
+        env:
+          PGPASSWORD: postgres_dev
+        run: |
+          sed -n '1,/^BEGIN;$/p' database/sql/001_schema_rls.sql | sed '$d' > /tmp/000_provision.sql
+          sed -n '/^BEGIN;$/,$p' database/sql/001_schema_rls.sql > /tmp/001_migration.sql
+          psql -h 127.0.0.1 -U postgres -d plaintes -v ON_ERROR_STOP=1 -f /tmp/000_provision.sql
+          psql -h 127.0.0.1 -U postgres -d plaintes -v ON_ERROR_STOP=1 \
+            -c "GRANT CREATE, CONNECT ON DATABASE plaintes TO app_owner" \
+            -c "GRANT CREATE ON SCHEMA public TO app_owner" \
+            -c "GRANT CONNECT ON DATABASE plaintes TO app_runtime, app_user, app_worker, app_platform"
+          psql -h 127.0.0.1 -U postgres -d plaintes -v ON_ERROR_STOP=1 -c "ALTER ROLE app_owner PASSWORD 'owner_dev'"
+          psql -h 127.0.0.1 -U postgres -d plaintes -v ON_ERROR_STOP=1 -c "ALTER ROLE app_user PASSWORD 'user_dev'"
+          ( echo "SET ROLE app_owner;"; cat /tmp/001_migration.sql ) | psql -h 127.0.0.1 -U postgres -d plaintes -v ON_ERROR_STOP=1
+
+      - name: Tests RLS, WORM et isolation Éthique
+        env:
+          PGPASSWORD: postgres_dev
+        run: psql -h 127.0.0.1 -U postgres -d plaintes -v ON_ERROR_STOP=1 -f database/sql/rls_smoke_test.sql
+
+      - name: Dépendances PHP
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Environnement Laravel
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Migrations Laravel
+        run: php artisan migrate --force
+
+      - name: Tests Laravel
+        run: php artisan test
+
+      - name: Build Vite
+        run: |
+          npm ci
+          npm run build
