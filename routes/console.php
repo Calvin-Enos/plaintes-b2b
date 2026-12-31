@@ -44,10 +44,6 @@ Artisan::command('reports:executive-periodic', function () {
     $this->comment('reports:executive-periodic — no-op W0, implémentation W4.');
 })->purpose('Rapport Direction');
 
-Artisan::command('audit:verify-chain', function () {
-    $this->comment('audit:verify-chain — no-op W0, implémentation W1/W4.');
-})->purpose('Vérification chaîne audit');
-
 Artisan::command('webhooks:deliver', function () {
     $this->comment('webhooks:deliver — no-op W0, implémentation W4.');
 })->purpose('Livraison webhooks HMAC');

@@ -114,6 +114,6 @@ La connexion back-office demande le slug du tenant, l’e-mail et le mot de pass
 
 ## État W1
 
-**Actif :** schéma SQL 001 (RLS) via init Docker et migrations `app_owner`, connexion applicative `app_user`, middleware `SetTenantRlsContext` (SET LOCAL par requête), `lookup_login`, seed démo multi-tenant, tests d’isolation Laravel.
+**Actif :** schéma SQL 001 (RLS) via init Docker et migrations `app_owner`, connexion applicative `app_user`, middleware `SetTenantRlsContext` (SET LOCAL par requête), `lookup_login`, seed démo multi-tenant, tests d’isolation Laravel. `ZeroIpAnonymousMiddleware` est appliqué en tête de pile sur `/p/*` et `/api/v1/public/anonymous/*` (aucune IP en session, journaux, files ou exceptions). `AuditChainService` écrit un journal SHA-256 WORM ; `php artisan audit:verify-chain` détecte toute altération.
 
-**Pas encore branché :** policies RBAC HTTP complètes (W2), `AuditChainService` (PR-02), `EthicsEncryptionService`, `MediaMetadataStripper`, POST/API métier (stubs 501).
+**Pas encore branché :** policies RBAC HTTP complètes (W2), `EthicsEncryptionService`, `MediaMetadataStripper`, POST/API métier (stubs 501).

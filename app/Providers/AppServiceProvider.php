@@ -7,6 +7,7 @@ use App\Models\Complaint;
 use App\Models\EthicsCase;
 use App\Policies\ComplaintPolicy;
 use App\Policies\EthicsCasePolicy;
+use App\Queue\ZeroIpQueue;
 use App\Session\ZeroIpDatabaseSessionHandler;
 use App\Support\TenantRlsContext;
 use Illuminate\Auth\Events\Login;
@@ -14,6 +15,7 @@ use Illuminate\Auth\Events\Logout;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\ServiceProvider;
 
@@ -28,6 +30,9 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(Complaint::class, ComplaintPolicy::class);
         Gate::policy(EthicsCase::class, EthicsCasePolicy::class);
+
+        Queue::createPayloadUsing(null);
+        ZeroIpQueue::register();
 
         Auth::provider('tenant_eloquent', function ($app, array $config) {
             return new TenantEloquentUserProvider($app['hash'], $config['model']);
