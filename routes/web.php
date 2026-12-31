@@ -1,5 +1,14 @@
 <?php
 
+use App\Http\Controllers\Api\AuditController;
+use App\Http\Controllers\Api\ComplaintController;
+use App\Http\Controllers\Api\EthicsCaseController;
+use App\Http\Controllers\Api\PublicPortalController;
+use App\Http\Controllers\Api\PublicUploadController;
+use App\Http\Controllers\Api\WebhookController;
+use App\Http\Controllers\Auth\TwoFactorSetupController;
+use App\Http\Controllers\Public\SubmissionController;
+use App\Http\Controllers\Public\TrackingController;
 use App\Http\Middleware\ZeroIpAnonymousMiddleware;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -36,7 +45,7 @@ Route::middleware([ZeroIpAnonymousMiddleware::class])->prefix('p/{slug}')->group
         'externalRecourse' => false,
     ]))->name('portal.depot');
 
-    Route::post('/submissions', [\App\Http\Controllers\Public\SubmissionController::class, 'store'])
+    Route::post('/submissions', [SubmissionController::class, 'store'])
         ->name('portal.submissions.store');
 
     Route::get('/confirmation', fn (string $slug) => Inertia::render('Portal/Confirmation', [
@@ -51,12 +60,17 @@ Route::middleware([ZeroIpAnonymousMiddleware::class])->prefix('p/{slug}')->group
         'externalRecourse' => false,
     ]))->name('portal.suivi');
 
-    Route::post('/suivi/session', [\App\Http\Controllers\Public\TrackingController::class, 'session'])
+    Route::post('/suivi/session', [TrackingController::class, 'session'])
         ->name('portal.suivi.session');
-    Route::post('/suivi/confirm', [\App\Http\Controllers\Public\TrackingController::class, 'confirm'])
+    Route::post('/suivi/confirm', [TrackingController::class, 'confirm'])
         ->name('portal.suivi.confirm');
-    Route::post('/suivi/contest', [\App\Http\Controllers\Public\TrackingController::class, 'contest'])
+    Route::post('/suivi/contest', [TrackingController::class, 'contest'])
         ->name('portal.suivi.contest');
+});
+
+Route::middleware(['auth'])->group(function () {
+    Route::get('/user/two-factor-setup', [TwoFactorSetupController::class, 'show'])
+        ->name('two-factor.setup');
 });
 
 Route::middleware(['auth', 'verified.mfa'])->group(function () {
@@ -71,27 +85,27 @@ Route::middleware(['auth', 'verified.mfa'])->group(function () {
 
 Route::prefix('api/v1')->group(function () {
     Route::middleware([ZeroIpAnonymousMiddleware::class])->prefix('public/anonymous')->group(function () {
-        Route::get('/portals/{slug}', [\App\Http\Controllers\Api\PublicPortalController::class, 'show']);
-        Route::post('/portals/{slug}/submissions', [\App\Http\Controllers\Api\PublicPortalController::class, 'store']);
-        Route::post('/portals/{slug}/uploads', [\App\Http\Controllers\Api\PublicUploadController::class, 'store']);
-        Route::post('/tracking/sessions', [\App\Http\Controllers\Api\TrackingController::class, 'session']);
-        Route::get('/tracking/case', [\App\Http\Controllers\Api\TrackingController::class, 'show']);
-        Route::get('/tracking/case/receipt', [\App\Http\Controllers\Api\TrackingController::class, 'receipt']);
-        Route::post('/tracking/case/messages', [\App\Http\Controllers\Api\TrackingController::class, 'message']);
-        Route::post('/tracking/case/confirm-resolution', [\App\Http\Controllers\Api\TrackingController::class, 'confirm']);
-        Route::post('/tracking/case/contest', [\App\Http\Controllers\Api\TrackingController::class, 'contest']);
-        Route::post('/tracking/case/rating', [\App\Http\Controllers\Api\TrackingController::class, 'rating']);
+        Route::get('/portals/{slug}', [PublicPortalController::class, 'show']);
+        Route::post('/portals/{slug}/submissions', [PublicPortalController::class, 'store']);
+        Route::post('/portals/{slug}/uploads', [PublicUploadController::class, 'store']);
+        Route::post('/tracking/sessions', [App\Http\Controllers\Api\TrackingController::class, 'session']);
+        Route::get('/tracking/case', [App\Http\Controllers\Api\TrackingController::class, 'show']);
+        Route::get('/tracking/case/receipt', [App\Http\Controllers\Api\TrackingController::class, 'receipt']);
+        Route::post('/tracking/case/messages', [App\Http\Controllers\Api\TrackingController::class, 'message']);
+        Route::post('/tracking/case/confirm-resolution', [App\Http\Controllers\Api\TrackingController::class, 'confirm']);
+        Route::post('/tracking/case/contest', [App\Http\Controllers\Api\TrackingController::class, 'contest']);
+        Route::post('/tracking/case/rating', [App\Http\Controllers\Api\TrackingController::class, 'rating']);
     });
 
-    Route::middleware(['auth:sanctum'])->group(function () {
-        Route::get('/complaints', [\App\Http\Controllers\Api\ComplaintController::class, 'index']);
-        Route::get('/complaints/{id}', [\App\Http\Controllers\Api\ComplaintController::class, 'show']);
-        Route::post('/complaints/{id}/transitions', [\App\Http\Controllers\Api\ComplaintController::class, 'transition']);
-        Route::get('/ethics/cases', [\App\Http\Controllers\Api\EthicsCaseController::class, 'index']);
-        Route::get('/ethics/cases/{id}', [\App\Http\Controllers\Api\EthicsCaseController::class, 'show']);
-        Route::get('/audit/logs', [\App\Http\Controllers\Api\AuditController::class, 'index']);
-        Route::post('/audit/verify', [\App\Http\Controllers\Api\AuditController::class, 'verify']);
-        Route::get('/webhooks/endpoints', [\App\Http\Controllers\Api\WebhookController::class, 'index']);
-        Route::post('/webhooks/endpoints/{id}/rotate-secret', [\App\Http\Controllers\Api\WebhookController::class, 'rotate']);
+    Route::middleware(['auth', 'verified.mfa'])->group(function () {
+        Route::get('/complaints', [ComplaintController::class, 'index']);
+        Route::get('/complaints/{id}', [ComplaintController::class, 'show']);
+        Route::post('/complaints/{id}/transitions', [ComplaintController::class, 'transition']);
+        Route::get('/ethics/cases', [EthicsCaseController::class, 'index']);
+        Route::get('/ethics/cases/{id}', [EthicsCaseController::class, 'show']);
+        Route::get('/audit/logs', [AuditController::class, 'index']);
+        Route::post('/audit/verify', [AuditController::class, 'verify']);
+        Route::get('/webhooks/endpoints', [WebhookController::class, 'index']);
+        Route::post('/webhooks/endpoints/{id}/rotate-secret', [WebhookController::class, 'rotate']);
     });
 });
