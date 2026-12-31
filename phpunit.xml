@@ -36,7 +36,10 @@
         <env name="DB_SUPERUSER_PASSWORD" value="postgres_dev"/>
         <env name="DB_PLATFORM_USERNAME" value="app_platform"/>
         <env name="DB_PLATFORM_PASSWORD" value="platform_dev"/>
+        <env name="DB_WORKER_USERNAME" value="app_worker"/>
+        <env name="DB_WORKER_PASSWORD" value="worker_dev"/>
         <env name="DEMO_PASSWORD" value="Demo-Plaintes-2026!"/>
+        <env name="ETHICS_MASTER_KEY" value="dGVzdC1ldGhpY3MtbWFzdGVyLWtleS0zMmJ5dGVzISE="/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

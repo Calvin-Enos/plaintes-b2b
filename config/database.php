@@ -131,6 +131,22 @@ return [
             'sslmode' => env('DB_SSLMODE', 'prefer'),
         ],
 
+        // Rotation des DEK et jobs système. Soumis au RLS, rôle system.
+        'pgsql_worker' => [
+            'driver' => 'pgsql',
+            'url' => env('DB_URL'),
+            'host' => env('DB_HOST', '127.0.0.1'),
+            'port' => env('DB_PORT', '5432'),
+            'database' => env('DB_DATABASE', 'plaintes'),
+            'username' => env('DB_WORKER_USERNAME', 'app_worker'),
+            'password' => env('DB_WORKER_PASSWORD', env('APP_WORKER_PASSWORD', '')),
+            'charset' => env('DB_CHARSET', 'utf8'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => env('DB_SSLMODE', 'prefer'),
+        ],
+
         // Création de tenants et du premier tenant_admin. Aucune lecture de contenu métier.
         'pgsql_platform' => [
             'driver' => 'pgsql',
