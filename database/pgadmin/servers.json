@@ -1,0 +1,14 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "Plaintes MVP (PostgreSQL 16)",
+      "Group": "Local",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "plaintes",
+      "Username": "postgres",
+      "SSLMode": "prefer",
+      "Comment": "Administration locale PostgreSQL 16 (base plaintes)"
+    }
+  }
+}
