@@ -5,6 +5,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetTenantRlsContext;
 use App\Http\Middleware\ZeroIpAnonymousMiddleware;
 use App\Support\AnonymousPublicRequest;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -22,6 +23,13 @@ return Application::configure(basePath: dirname(__DIR__))
             SetTenantRlsContext::class,
             HandleInertiaRequests::class,
         ]);
+
+        // auth est priorisé par Laravel : sans cela, retrieveById s'exécute hors transaction
+        // et SET LOCAL ne pose pas le tenant, donc la session back-office est perdue.
+        $middleware->prependToPriorityList(
+            before: AuthenticatesRequests::class,
+            prepend: SetTenantRlsContext::class,
+        );
 
         $middleware->alias([
             'verified.mfa' => EnsureMfaVerified::class,
