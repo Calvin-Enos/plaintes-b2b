@@ -26,3 +26,36 @@
     --radius-control: var(--radius-control);
     --radius-card: var(--radius-card);
 }
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+    }
+
+    :focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+    }
+
+    ::selection {
+        background: color-mix(in srgb, var(--brand-primary) 22%, white);
+        color: var(--text-primary);
+    }
+}
+
+@layer components {
+    .skip-link {
+        position: absolute;
+        left: 0.75rem;
+        top: -3rem;
+        z-index: 50;
+        border-radius: var(--radius-control);
+        background: var(--brand-primary);
+        color: var(--brand-on-primary);
+        padding: 0.6rem 0.9rem;
+    }
+
+    .skip-link:focus {
+        top: 0.75rem;
+    }
+}

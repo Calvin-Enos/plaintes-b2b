@@ -7,6 +7,9 @@ use App\Http\Controllers\Api\PublicPortalController;
 use App\Http\Controllers\Api\PublicUploadController;
 use App\Http\Controllers\Api\WebhookController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
+use App\Http\Controllers\Backoffice\SavPageController;
+use App\Http\Controllers\Ethics\EspacePageController;
+use App\Http\Controllers\Portal\PortalPageController;
 use App\Http\Controllers\Public\SubmissionController;
 use App\Http\Controllers\Public\TrackingController;
 use App\Http\Middleware\ZeroIpAnonymousMiddleware;
@@ -28,37 +31,20 @@ use Inertia\Inertia;
 | Étape 4 Vérification : récapitulatif puis envoi
 | Côté plaignant : aucun recours externe.
 |
-| W0 : les GET Inertia sont actifs. Les POST / API restent des stubs 501 jusqu'à W3.
+| Les GET Inertia portent l'UI. Les POST / API restent des stubs 501 jusqu'à W3.
 */
 
 Route::get('/', fn () => Inertia::render('Home'))->name('home');
 
 Route::middleware([ZeroIpAnonymousMiddleware::class])->prefix('p/{slug}')->group(function () {
-    Route::get('/', fn (string $slug) => Inertia::render('Portal/Depot', [
-        'slug' => $slug,
-        'formOrder' => [
-            1 => ['nature', 'company', 'place', 'place_free', 'event_date'],
-            2 => ['voice_note', 'what', 'where', 'impact', 'proofs'],
-            3 => ['mode', 'name', 'email', 'phone'],
-            4 => ['summary'],
-        ],
-        'externalRecourse' => false,
-    ]))->name('portal.depot');
+    Route::get('/', [PortalPageController::class, 'depot'])->name('portal.depot');
 
     Route::post('/submissions', [SubmissionController::class, 'store'])
         ->name('portal.submissions.store');
 
-    Route::get('/confirmation', fn (string $slug) => Inertia::render('Portal/Confirmation', [
-        'slug' => $slug,
-        'externalRecourse' => false,
-    ]))->name('portal.confirmation');
+    Route::get('/confirmation', [PortalPageController::class, 'confirmation'])->name('portal.confirmation');
 
-    Route::get('/suivi', fn (string $slug) => Inertia::render('Portal/Suivi', [
-        'slug' => $slug,
-        'contestationEnabled' => true,
-        'trackingPinRequired' => false,
-        'externalRecourse' => false,
-    ]))->name('portal.suivi');
+    Route::get('/suivi', [PortalPageController::class, 'suivi'])->name('portal.suivi');
 
     Route::post('/suivi/session', [TrackingController::class, 'session'])
         ->name('portal.suivi.session');
@@ -74,11 +60,11 @@ Route::middleware(['auth'])->group(function () {
 });
 
 Route::middleware(['auth', 'verified.mfa'])->group(function () {
-    Route::get('/backoffice/sav', fn () => Inertia::render('Backoffice/Sav'))
+    Route::get('/backoffice/sav', SavPageController::class)
         ->middleware('can:viewAny,App\Models\Complaint')
         ->name('backoffice.sav');
 
-    Route::get('/backoffice/ethique', fn () => Inertia::render('Ethics/Espace'))
+    Route::get('/backoffice/ethique', EspacePageController::class)
         ->middleware('can:viewAny,App\Models\EthicsCase')
         ->name('backoffice.ethique');
 });
