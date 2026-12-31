@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Middleware\SetTenantRlsContext;
 use App\Http\Middleware\ZeroIpAnonymousMiddleware;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -60,7 +59,7 @@ Route::middleware([ZeroIpAnonymousMiddleware::class])->prefix('p/{slug}')->group
         ->name('portal.suivi.contest');
 });
 
-Route::middleware(['auth', 'verified.mfa', SetTenantRlsContext::class])->group(function () {
+Route::middleware(['auth', 'verified.mfa'])->group(function () {
     Route::get('/backoffice/sav', fn () => Inertia::render('Backoffice/Sav'))
         ->middleware('can:viewAny,App\Models\Complaint')
         ->name('backoffice.sav');
@@ -84,7 +83,7 @@ Route::prefix('api/v1')->group(function () {
         Route::post('/tracking/case/rating', [\App\Http\Controllers\Api\TrackingController::class, 'rating']);
     });
 
-    Route::middleware(['auth:sanctum', SetTenantRlsContext::class])->group(function () {
+    Route::middleware(['auth:sanctum'])->group(function () {
         Route::get('/complaints', [\App\Http\Controllers\Api\ComplaintController::class, 'index']);
         Route::get('/complaints/{id}', [\App\Http\Controllers\Api\ComplaintController::class, 'show']);
         Route::post('/complaints/{id}/transitions', [\App\Http\Controllers\Api\ComplaintController::class, 'transition']);

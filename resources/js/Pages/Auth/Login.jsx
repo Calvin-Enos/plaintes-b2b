@@ -2,6 +2,7 @@ import { useForm } from '@inertiajs/react';
 
 export default function Login() {
     const { data, setData, post, processing, errors } = useForm({
+        slug: '',
         email: '',
         password: '',
         remember: false,
@@ -11,7 +12,7 @@ export default function Login() {
         <main className="min-h-screen bg-page text-ink px-4 py-10">
             <h1 className="text-2xl font-semibold">Connexion back-office</h1>
             <p className="mt-2 text-sm text-muted">
-                L’authentification tenant (slug + lookup_login) sera branchée en W1/W2.
+                Connexion par entreprise (slug), e-mail et mot de passe.
             </p>
             <form
                 className="mt-6 grid max-w-md gap-4"
@@ -20,6 +21,17 @@ export default function Login() {
                     post('/login');
                 }}
             >
+                <label className="grid gap-1">
+                    <span>Entreprise (slug)</span>
+                    <input
+                        className="min-h-touch rounded-control border border-line px-3"
+                        type="text"
+                        autoComplete="organization"
+                        value={data.slug}
+                        onChange={(e) => setData('slug', e.target.value)}
+                    />
+                    {errors.slug ? <span className="text-sm">{errors.slug}</span> : null}
+                </label>
                 <label className="grid gap-1">
                     <span>E-mail</span>
                     <input
