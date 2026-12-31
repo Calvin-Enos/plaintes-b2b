@@ -39,6 +39,20 @@ class ComplaintPolicy
         return in_array($user->role, ['agent', 'supervisor'], true);
     }
 
+    public function markResolved(User $user, object $complaint): Response|bool
+    {
+        $base = $this->transition($user, $complaint);
+        if ($base !== true) {
+            return $base;
+        }
+
+        if ($user->role !== 'supervisor') {
+            return Response::deny('WORKFLOW_TRANSITION_FORBIDDEN');
+        }
+
+        return true;
+    }
+
     public function assign(User $user): bool
     {
         return $user->role === 'supervisor';

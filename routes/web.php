@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\EthicsCaseController;
 use App\Http\Controllers\Api\PublicPortalController;
 use App\Http\Controllers\Api\PublicUploadController;
 use App\Http\Controllers\Api\WebhookController;
+use App\Http\Controllers\Auth\TwoFactorSetupController;
 use App\Http\Controllers\Backoffice\SavPageController;
 use App\Http\Controllers\Ethics\EspacePageController;
 use App\Http\Controllers\Portal\PortalPageController;
@@ -53,6 +54,11 @@ Route::middleware([ZeroIpAnonymousMiddleware::class])->prefix('p/{slug}')->group
         ->name('portal.suivi.contest');
 });
 
+Route::middleware(['auth'])->group(function () {
+    Route::get('/user/two-factor-setup', [TwoFactorSetupController::class, 'show'])
+        ->name('two-factor.setup');
+});
+
 Route::middleware(['auth', 'verified.mfa'])->group(function () {
     Route::get('/backoffice/sav', SavPageController::class)
         ->middleware('can:viewAny,App\Models\Complaint')
@@ -77,7 +83,7 @@ Route::prefix('api/v1')->group(function () {
         Route::post('/tracking/case/rating', [App\Http\Controllers\Api\TrackingController::class, 'rating']);
     });
 
-    Route::middleware(['auth:sanctum'])->group(function () {
+    Route::middleware(['auth', 'verified.mfa'])->group(function () {
         Route::get('/complaints', [ComplaintController::class, 'index']);
         Route::get('/complaints/{id}', [ComplaintController::class, 'show']);
         Route::post('/complaints/{id}/transitions', [ComplaintController::class, 'transition']);

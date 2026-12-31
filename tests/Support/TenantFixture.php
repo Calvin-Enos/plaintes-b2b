@@ -6,6 +6,7 @@ use App\Support\TenantRlsContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Laravel\Fortify\Fortify;
 
 final class TenantFixture
 {
@@ -108,5 +109,39 @@ final class TenantFixture
         });
 
         return $fx;
+    }
+
+    public function assignComplaintToAgent(): void
+    {
+        TenantRlsContext::run([
+            'tenant_id' => $this->tenantId,
+            'role' => 'supervisor',
+            'user_id' => $this->supervisorId,
+        ], function (): void {
+            DB::update(
+                'UPDATE app.complaints SET assigned_to = ? WHERE id = ?',
+                [$this->agentId, $this->complaintId]
+            );
+        });
+    }
+
+    public function enableTwoFactor(string $userId, string $secret, array $recoveryCodes): void
+    {
+        $encrypter = Fortify::currentEncrypter();
+
+        TenantRlsContext::run([
+            'tenant_id' => $this->tenantId,
+            'role' => 'tenant_admin',
+            'user_id' => $this->adminId,
+        ], function () use ($userId, $secret, $recoveryCodes, $encrypter): void {
+            DB::update(
+                'UPDATE app.users SET two_factor_secret = ?, two_factor_recovery_codes = ?, two_factor_confirmed_at = now() WHERE id = ?',
+                [
+                    $encrypter->encrypt($secret),
+                    $encrypter->encrypt(json_encode($recoveryCodes)),
+                    $userId,
+                ]
+            );
+        });
     }
 }

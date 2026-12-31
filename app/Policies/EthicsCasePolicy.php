@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Models\User;
+use App\Support\MfaSession;
 use Illuminate\Auth\Access\Response;
 
 /**
@@ -54,7 +55,7 @@ class EthicsCasePolicy
             return Response::deny('FORBIDDEN_ROLE');
         }
 
-        if (! session('mfa_verified')) {
+        if ($user->mfa_required && ! MfaSession::verified()) {
             return Response::deny('MFA_REQUIRED');
         }
 

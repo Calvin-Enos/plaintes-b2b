@@ -5,10 +5,13 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetTenantRlsContext;
 use App\Http\Middleware\ZeroIpAnonymousMiddleware;
 use App\Support\AnonymousPublicRequest;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -44,5 +47,28 @@ return Application::configure(basePath: dirname(__DIR__))
             return [
                 'anonymous_public' => true,
             ];
+        });
+
+        $exceptions->render(function (AuthorizationException $e, Request $request) {
+            if (! $request->expectsJson() && ! $request->is('api/*')) {
+                return null;
+            }
+
+            $code = $e->getMessage();
+            if ($code === '' || $code === 'This action is unauthorized.') {
+                $code = 'FORBIDDEN';
+            }
+
+            return response()->json(['code' => $code], 403);
+        });
+
+        $exceptions->render(function (HttpExceptionInterface $e, Request $request) {
+            if ((! $request->expectsJson() && ! $request->is('api/*')) || $e->getStatusCode() !== 403) {
+                return null;
+            }
+
+            $code = $e->getMessage() !== '' ? $e->getMessage() : 'FORBIDDEN';
+
+            return response()->json(['code' => $code], 403);
         });
     })->create();
