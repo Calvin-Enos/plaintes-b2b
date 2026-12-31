@@ -32,6 +32,9 @@
         <env name="DB_PASSWORD" value="user_dev"/>
         <env name="DB_OWNER_USERNAME" value="app_owner"/>
         <env name="DB_OWNER_PASSWORD" value="owner_dev"/>
+        <env name="DB_PLATFORM_USERNAME" value="app_platform"/>
+        <env name="DB_PLATFORM_PASSWORD" value="platform_dev"/>
+        <env name="DEMO_PASSWORD" value="Demo-Plaintes-2026!"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

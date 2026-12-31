@@ -6,8 +6,11 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
+use App\Models\User;
+use App\Support\TenantRlsContext;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Inertia\Inertia;
@@ -38,6 +41,42 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::updateUserPasswordsUsing(UpdateUserPassword::class);
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::redirectUserForTwoFactorAuthenticationUsing(RedirectIfTwoFactorAuthenticatable::class);
+
+        Fortify::authenticateUsing(function (Request $request) {
+            $slug = strtolower(trim((string) $request->input('slug', '')));
+            $email = strtolower(trim((string) $request->input('email', '')));
+            $password = (string) $request->input('password', '');
+
+            if ($slug === '' || $email === '' || $password === '') {
+                return null;
+            }
+
+            $row = TenantRlsContext::lookupLogin($slug, $email);
+            if ($row === null || ($row->status ?? '') !== 'active') {
+                return null;
+            }
+
+            if (! empty($row->locked_until) && now()->lt($row->locked_until)) {
+                return null;
+            }
+
+            if (! Hash::check($password, (string) $row->password_hash)) {
+                return null;
+            }
+
+            TenantRlsContext::apply([
+                'tenant_id' => (string) $row->tenant_id,
+                'role' => (string) $row->role,
+                'user_id' => (string) $row->id,
+                'ethics_clearance' => false,
+            ]);
+
+            $request->session()->put(TenantRlsContext::SESSION_TENANT_ID, (string) $row->tenant_id);
+            $request->session()->put(TenantRlsContext::SESSION_ROLE, (string) $row->role);
+            $request->session()->put(TenantRlsContext::SESSION_ETHICS_CLEARANCE, (bool) $row->ethics_clearance);
+
+            return User::query()->find($row->id);
+        });
 
         RateLimiter::for('login', function (Request $request) {
             return Limit::perMinute(5)->by(app(LoginRateLimiter::class)->throttleKeyFor($request));

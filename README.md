@@ -23,6 +23,7 @@ copy .env.example .env
 composer install
 php artisan key:generate
 php artisan migrate
+php artisan db:seed
 npm install
 npm run dev
 ```
@@ -41,6 +42,7 @@ cp .env.example .env
 composer install
 php artisan key:generate
 php artisan migrate
+php artisan db:seed
 npm install
 npm run dev
 ```
@@ -99,8 +101,19 @@ Le smoke SQL vérifie le RLS, l'isolation Éthique, l'audit WORM SHA-256, le rô
 - Contestation activée
 - PIN de suivi désactivé par défaut
 
-## État W0 / suite W1
+## Comptes de démo (après `php artisan db:seed`)
 
-**Actif :** Laravel 12, Inertia + React + Tailwind, Fortify (2FA TOTP), sessions/cache/files `database`, Compose PostgreSQL 16 + pgAdmin + Mailpit, schéma RLS copié, middlewares `ZeroIpAnonymousMiddleware` et `SetTenantRlsContext`, pages des 5 écrans, CI.
+Mot de passe commun : `Demo-Plaintes-2026!` (surchargeable via `DEMO_PASSWORD`).
 
-**Prêt pour W1, pas encore branché :** connexion `lookup_login`, seed démo, policies RBAC complètes (tests marqués skipped), `AuditChainService`, `EthicsEncryptionService`, `MediaMetadataStripper`, POST/API métier (stubs 501).
+| Tenant | Admin | Référent Éthique |
+|---|---|---|
+| `gaz-cotonou` | `admin@gaz.demo` | `ethique@gaz.demo` |
+| `clinique-abidjan` | `admin@clinique.demo` | `ethique@clinique.demo` |
+
+La connexion back-office demande le slug du tenant, l’e-mail et le mot de passe. `app.lookup_login` lit le compte avant que le contexte RLS soit posé.
+
+## État W1
+
+**Actif :** schéma SQL 001 (RLS) via init Docker et migrations `app_owner`, connexion applicative `app_user`, middleware `SetTenantRlsContext` (SET LOCAL par requête), `lookup_login`, seed démo multi-tenant, tests d’isolation Laravel.
+
+**Pas encore branché :** policies RBAC HTTP complètes (W2), `AuditChainService` (PR-02), `EthicsEncryptionService`, `MediaMetadataStripper`, POST/API métier (stubs 501).
