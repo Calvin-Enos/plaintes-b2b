@@ -2,6 +2,8 @@
 
 use App\Http\Middleware\EnsureMfaVerified;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\ZeroIpAnonymousMiddleware;
+use App\Support\AnonymousPublicRequest;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,6 +15,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(ZeroIpAnonymousMiddleware::class);
+
         $middleware->web(append: [
             HandleInertiaRequests::class,
         ]);
@@ -22,5 +26,13 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->context(function (): array {
+            if (! AnonymousPublicRequest::active()) {
+                return [];
+            }
+
+            return [
+                'anonymous_public' => true,
+            ];
+        });
     })->create();

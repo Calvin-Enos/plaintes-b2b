@@ -103,4 +103,6 @@ Le smoke SQL vérifie le RLS, l'isolation Éthique, l'audit WORM SHA-256, le rô
 
 **Actif :** Laravel 12, Inertia + React + Tailwind, Fortify (2FA TOTP), sessions/cache/files `database`, Compose PostgreSQL 16 + pgAdmin + Mailpit, schéma RLS copié, middlewares `ZeroIpAnonymousMiddleware` et `SetTenantRlsContext`, pages des 5 écrans, CI.
 
-**Prêt pour W1, pas encore branché :** connexion `lookup_login`, seed démo, policies RBAC complètes (tests marqués skipped), `AuditChainService`, `EthicsEncryptionService`, `MediaMetadataStripper`, POST/API métier (stubs 501).
+**W1 / PR-02 :** `ZeroIpAnonymousMiddleware` est appliqué en tête de pile sur `/p/*` et `/api/v1/public/anonymous/*` (aucune IP en session, journaux, files ou exceptions). `AuditChainService` écrit un journal SHA-256 WORM (`public.audit_logs`) ; `php artisan audit:verify-chain` détecte toute altération.
+
+**Encore ouvert :** connexion `lookup_login`, seed démo, policies RBAC complètes (tests marqués skipped), `EthicsEncryptionService`, `MediaMetadataStripper`, POST/API métier (stubs 501).
