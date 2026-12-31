@@ -10,7 +10,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 /**
  * Comptes back-office : table app.users (pas de public.users).
  * Le mot de passe reste password_hash. La lecture avant contexte tenant
- * passe par app.lookup_login (W1/W2).
+ * passe par app.lookup_login.
  */
 class User extends Authenticatable
 {

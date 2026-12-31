@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureMfaVerified;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SetTenantRlsContext;
 use App\Http\Middleware\ZeroIpAnonymousMiddleware;
 use App\Support\AnonymousPublicRequest;
 use Illuminate\Foundation\Application;
@@ -18,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(ZeroIpAnonymousMiddleware::class);
 
         $middleware->web(append: [
+            SetTenantRlsContext::class,
             HandleInertiaRequests::class,
         ]);
 

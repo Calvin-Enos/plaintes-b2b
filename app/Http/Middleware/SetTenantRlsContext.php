@@ -2,14 +2,15 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\TenantRlsContext;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Pose le contexte RLS dans la transaction courante.
- * SET LOCAL via set_config(..., true) : le contexte disparaît à la fin de la transaction.
+ * Pose le contexte RLS dans la transaction de la requête.
+ * SET LOCAL : le contexte disparaît à la fin de la transaction, sans fuite de pool.
  * La connexion applicative doit être le rôle app_user (NOSUPERUSER, NOBYPASSRLS).
  */
 class SetTenantRlsContext
@@ -17,52 +18,73 @@ class SetTenantRlsContext
     public function handle(Request $request, Closure $next): Response
     {
         return DB::transaction(function () use ($request, $next) {
-            $ctx = $this->context($request);
+            TenantRlsContext::apply($this->bootstrapContext($request));
 
-            DB::select(
-                'SELECT set_config(?, ?, true), set_config(?, ?, true), set_config(?, ?, true), set_config(?, ?, true), set_config(?, ?, true)',
-                [
-                    'app.current_tenant_id', $ctx['tenant_id'],
-                    'app.current_role', $ctx['role'],
-                    'app.current_user_id', $ctx['user_id'],
-                    'app.ethics_clearance', $ctx['ethics_clearance'],
-                    'app.tracking_lookup_hash', $ctx['tracking_lookup_hash'],
-                ]
-            );
+            $user = $request->user();
+            if ($user !== null) {
+                TenantRlsContext::apply($this->authenticatedContext($request, $user));
+            }
 
             return $next($request);
         });
     }
 
     /**
-     * @return array{tenant_id: string, role: string, user_id: string, ethics_clearance: string, tracking_lookup_hash: string}
+     * @return array{tenant_id: string, role: string, user_id: string, ethics_clearance: bool, tracking_lookup_hash: string}
      */
-    private function context(Request $request): array
+    private function bootstrapContext(Request $request): array
     {
-        $user = $request->user();
         $tracking = (string) $request->attributes->get('tracking_lookup_hash', '');
+        $sessionTenant = (string) $request->session()->get(TenantRlsContext::SESSION_TENANT_ID, '');
+        $sessionRole = (string) $request->session()->get(TenantRlsContext::SESSION_ROLE, '');
+        $sessionUserId = (string) $request->session()->get(auth()->guard()->getName(), '');
 
-        if ($user === null) {
+        if ($sessionTenant !== '' && $sessionRole !== '' && $sessionRole !== 'complainant') {
             return [
-                'tenant_id' => (string) $request->attributes->get('tenant_id', ''),
-                'role' => 'complainant',
-                'user_id' => '',
-                'ethics_clearance' => 'off',
-                'tracking_lookup_hash' => $tracking,
+                'tenant_id' => $sessionTenant,
+                'role' => $sessionRole,
+                'user_id' => $sessionUserId,
+                'ethics_clearance' => false,
+                'tracking_lookup_hash' => '',
             ];
         }
 
+        $slug = (string) ($request->route('slug') ?? $request->attributes->get('tenant_slug', ''));
+        $tenantId = (string) $request->attributes->get('tenant_id', '');
+
+        if ($tenantId === '' && $slug !== '') {
+            $tenantId = (string) (TenantRlsContext::lookupTenantId($slug) ?? '');
+        }
+
+        return [
+            'tenant_id' => $tenantId,
+            'role' => 'complainant',
+            'user_id' => '',
+            'ethics_clearance' => false,
+            'tracking_lookup_hash' => $tracking,
+        ];
+    }
+
+    /**
+     * @return array{tenant_id: string, role: string, user_id: string, ethics_clearance: bool, tracking_lookup_hash: string}
+     */
+    private function authenticatedContext(Request $request, object $user): array
+    {
         $role = (string) $user->role;
         $mfaVerified = (bool) $request->session()->get('mfa_verified', false);
         $clearance = in_array($role, ['ethics_officer', 'executive_auditor'], true)
             && (bool) $user->ethics_clearance
             && $mfaVerified;
 
+        $request->session()->put(TenantRlsContext::SESSION_TENANT_ID, (string) $user->tenant_id);
+        $request->session()->put(TenantRlsContext::SESSION_ROLE, $role);
+        $request->session()->put(TenantRlsContext::SESSION_ETHICS_CLEARANCE, (bool) $user->ethics_clearance);
+
         return [
             'tenant_id' => (string) $user->tenant_id,
             'role' => $role,
             'user_id' => (string) $user->id,
-            'ethics_clearance' => $clearance ? 'on' : 'off',
+            'ethics_clearance' => $clearance,
             'tracking_lookup_hash' => '',
         ];
     }

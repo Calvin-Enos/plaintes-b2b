@@ -5,9 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 
-/**
- * Stub W0 : dossiers Éthique, table séparée app.ethics_cases.
- */
 class EthicsCase extends Model
 {
     use HasUuids;
@@ -17,4 +14,17 @@ class EthicsCase extends Model
     public $incrementing = false;
 
     protected $keyType = 'string';
+
+    /**
+     * @var list<string>
+     */
+    protected $fillable = [
+        'tenant_id',
+        'reference',
+        'status',
+        'submission_mode',
+        'title_enc',
+        'narrative_enc',
+        'key_version',
+    ];
 }

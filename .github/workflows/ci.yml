@@ -71,6 +71,8 @@ jobs:
             -c "GRANT CONNECT ON DATABASE plaintes TO app_runtime, app_user, app_worker, app_platform"
           psql -h 127.0.0.1 -U postgres -d plaintes -v ON_ERROR_STOP=1 -c "ALTER ROLE app_owner PASSWORD 'owner_dev'"
           psql -h 127.0.0.1 -U postgres -d plaintes -v ON_ERROR_STOP=1 -c "ALTER ROLE app_user PASSWORD 'user_dev'"
+          psql -h 127.0.0.1 -U postgres -d plaintes -v ON_ERROR_STOP=1 -c "ALTER ROLE app_platform PASSWORD 'platform_dev'"
+          psql -h 127.0.0.1 -U postgres -d plaintes -v ON_ERROR_STOP=1 -c "ALTER ROLE app_worker PASSWORD 'worker_dev'"
           ( echo "SET ROLE app_owner;"; cat /tmp/001_migration.sql ) | psql -h 127.0.0.1 -U postgres -d plaintes -v ON_ERROR_STOP=1
 
       - name: Tests RLS, WORM et isolation Éthique
@@ -88,6 +90,9 @@ jobs:
 
       - name: Migrations Laravel
         run: php artisan migrate --force
+
+      - name: Seed démo
+        run: php artisan db:seed --force
 
       - name: Tests Laravel
         run: php artisan test
